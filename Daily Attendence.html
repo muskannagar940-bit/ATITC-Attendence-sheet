@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Attendance Portal - ATITC</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 30px; background-color: #f0f2f5; color: #333; }
+        
+        /* College Header Section */
+        .college-header { 
+            text-align: center; 
+            margin-bottom: 25px; 
+            background: linear-gradient(135deg, #2c3e50, #34495e); 
+            color: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); 
+        }
+        .college-header h1 { margin: 0; font-size: 28px; letter-spacing: 1.5px; text-transform: uppercase; }
+        .college-header p { margin: 10px 0 0; font-size: 16px; font-weight: 300; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 10px; }
+		.college-header { 
+            text-align: center; 
+            margin-bottom: 25px; 
+            background: #000080; /* Navy Blue Color */
+            color: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); 
+        }
+
+        h2 { color: #1a252f; border-bottom: 3px solid #3498db; padding-bottom: 8px; margin-top: 25px; display: inline-block; }
+        .prepared-by { color: #2c3e50; font-style: italic; font-weight: bold; display: block; margin-top: 8px; font-size: 15px; }
+        h3 { color: #7f8c8d; margin-top: 5px; font-size: 16px; margin-bottom: 25px; }
+        
+        .controls { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        #nameBox, #monthSelect, #yearSelect { padding: 10px; border: 1px solid #ccd1d1; margin-right: 10px; border-radius: 5px; outline: none; }
+        #nameBox:focus { border-color: #3498db; }
+        
+        button { padding: 10px 20px; border: none; cursor: pointer; font-weight: bold; border-radius: 5px; transition: all 0.3s ease; }
+        .btn-add { background-color: #27ae60; color: white; }
+        .btn-add:hover { background-color: #219150; transform: translateY(-1px); }
+        .btn-calc { background-color: #2980b9; color: white; }
+        .btn-calc:hover { background-color: #1c638e; transform: translateY(-1px); }
+        .btn-clear { background-color: #c0392b; color: white; float: right; }
+        .btn-clear:hover { background-color: #a93226; }
+        
+        table { border-collapse: collapse; width: 100%; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        th { background-color: #2c3e50; color: white; padding: 12px 5px; font-size: 13px; text-transform: uppercase; }
+        td { border: 1px solid #eaeded; padding: 8px; text-align: center; }
+        
+        /* Footer styling for Totals */
+        tfoot td { background-color: #f8f9f9; font-weight: bold; color: #e74c3c; border-top: 2px solid #d5dbdb; font-size: 14px; }
+        
+        .day { width: 28px; text-align: center; font-weight: bold; border: 1px solid #d5dbdb; border-radius: 3px; outline: none; transition: 0.2s; }
+        .p-bg { background-color: #d4edda !important; color: #155724; border-color: #c3e6cb; }
+        .a-bg { background-color: #f8d7da !important; color: #721c24; border-color: #f5c6cb; }
+        .h-bg { background-color: #fff3cd !important; color: #856404; border-color: #ffeeba; }
+        .holiday-head { background-color: #e74c3c !important; color: white; }
+        .res { font-weight: 900; width: 65px; font-size: 14px; }
+        .name-input { text-align: left; font-weight: bold; min-width: 180px; padding-left: 15px; color: #2c3e50; background: #fdfefe; }
+    </style>
+</head>
+<body onload="init()">
+
+    <div class="college-header">
+        <h1>ADVANCE TECHNICAL AND INDUSTRIAL TRAINING CENTER</h1>
+        <p>Providing Quality Technical Education & Excellence</p>
+    </div>
+
+    <h2>Smart Attendance Portal</h2>
+    <span class="prepared-by">Prepared by: Muskan Nagar</span>
+    <h3>Trade: COPA (Computer Operator and Programming Assistant)</h3>
+
+    <div class="controls">
+        <select id="monthSelect" onchange="loadData()"></select>
+        <select id="yearSelect" onchange="loadData()"></select>
+        <input type="text" id="nameBox" placeholder="Student ka naam likhein...">
+        <button class="btn-add" onclick="addRow()">+ Add Student</button>
+        <button class="btn-calc" onclick="calc()">Calculate %</button>
+        <button class="btn-clear" onclick="clearAll()">Clear All Data</button>
+    </div>
+
+    <table id="myTable">
+        <thead><tr id="headerRow"></tr></thead>
+        <tbody id="list"></tbody>
+        <tfoot id="footerRow"></tfoot>
+    </table>
+
+    <script>
+        var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        
+        function init() {
+            var mSel = document.getElementById("monthSelect");
+            var ySel = document.getElementById("yearSelect");
+            var now = new Date();
+            
+            for(var i = 0; i < months.length; i++) {
+                mSel.add(new Option(months[i], i, false, i === now.getMonth()));
+            }
+            for(var y = 2024; y <= 2030; y++) {
+                ySel.add(new Option(y, y, false, y === now.getFullYear()));
+            }
+            loadData();
+        }
+
+        function getDaysInMonth() {
+            var m = document.getElementById("monthSelect").value;
+            var y = document.getElementById("yearSelect").value;
+            return new Date(y, parseInt(m) + 1, 0).getDate();
+        }
+
+        function updateHeader() {
+            var days = getDaysInMonth();
+            var y = document.getElementById("yearSelect").value;
+            var m = document.getElementById("monthSelect").value;
+            var html = "<th>Student Name</th>";
+            
+            for(var i = 1; i <= days; i++) {
+                var d = new Date(y, m, i).getDay();
+                var cls = (d === 0 || d === 6) ? "class='holiday-head'" : "";
+                html += "<th " + cls + ">" + i + "</th>";
+            }
+            document.getElementById("headerRow").innerHTML = html + "<th>Result</th>";
+            return days;
+        }
+
+        function addRow() {
+            var name = document.getElementById("nameBox").value;
+            if(!name) return alert("Pehle student ka naam likhiye!");
+            
+            var days = getDaysInMonth();
+            var rowHTML = "<tr><td class='name-input'>" + name + "</td>";
+            for(var i = 1; i <= days; i++) {
+                rowHTML += "<td><input type='text' class='day' maxlength='1' oninput='handleInput(this)'></td>";
+            }
+            rowHTML += "<td class='res'>0%</td></tr>";
+            
+            document.getElementById("list").insertAdjacentHTML('beforeend', rowHTML);
+            document.getElementById("nameBox").value = "";
+            save();
+            calc();
+        }
+
+        function handleInput(el) {
+            var v = el.value.toUpperCase();
+            el.value = v;
+            el.className = "day";
+            if(v === 'P') el.className = "day p-bg";
+            if(v === 'A') el.className = "day a-bg";
+            if(v === 'H') el.className = "day h-bg";
+            save();
+            calc();
+        }
+
+        function calc() {
+            var rows = document.getElementById("list").rows;
+            var days = getDaysInMonth();
+            var dailyCount = new Array(days).fill(0);
+
+            for(var i = 0; i < rows.length; i++) {
+                var inputs = rows[i].getElementsByClassName("day");
+                var p = 0, total = 0;
+                
+                for(var j = 0; j < inputs.length; j++) {
+                    var v = inputs[j].value.toUpperCase();
+                    if(v === "P") { 
+                        p++; 
+                        total++; 
+                        dailyCount[j]++; 
+                    }
+                    else if(v === "A") { total++; }
+                }
+                
+                var per = (total > 0) ? Math.round((p / total) * 100) : 0;
+                var resCell = rows[i].getElementsByClassName("res")[0];
+                resCell.innerHTML = per + "%";
+
+                if(per >= 80) resCell.style.color = "#27ae60";
+                else if(per >= 60) resCell.style.color = "#f39c12";
+                else resCell.style.color = "#e74c3c";
+            }
+            updateFooter(dailyCount);
+        }
+
+        function updateFooter(counts) {
+            var foot = document.getElementById("footerRow");
+            var html = "<tr><td class='name-input'>Total Present Today</td>";
+            for(var i = 0; i < counts.length; i++) {
+                html += "<td>" + counts[i] + "</td>";
+            }
+            html += "<td>-</td></tr>";
+            foot.innerHTML = html;
+        }
+
+        function save() {
+            var m = document.getElementById("monthSelect").value;
+            var y = document.getElementById("yearSelect").value;
+            var students = [];
+            var rows = document.getElementById("list").rows;
+            
+            for(var i = 0; i < rows.length; i++) {
+                var name = rows[i].cells[0].innerText;
+                var vals = [];
+                var inputs = rows[i].getElementsByClassName("day");
+                for(var j = 0; j < inputs.length; j++) vals.push(inputs[j].value);
+                students.push({name: name, vals: vals});
+            }
+            localStorage.setItem("data_" + y + "_" + m, JSON.stringify(students));
+        }
+
+        function loadData() {
+            var days = updateHeader();
+            var m = document.getElementById("monthSelect").value;
+            var y = document.getElementById("yearSelect").value;
+            var list = document.getElementById("list");
+            list.innerHTML = "";
+            
+            var stored = JSON.parse(localStorage.getItem("data_" + y + "_" + m) || "[]");
+            for(var i = 0; i < stored.length; i++) {
+                var stu = stored[i];
+                var rowHTML = "<tr><td class='name-input'>" + stu.name + "</td>";
+                for(var j = 0; j < days; j++) {
+                    var val = stu.vals[j] || "";
+                    var c = val === 'P' ? 'p-bg' : (val === 'A' ? 'a-bg' : (val === 'H' ? 'h-bg' : ''));
+                    rowHTML += "<td><input type='text' class='day " + c + "' maxlength='1' value='" + val + "' oninput='handleInput(this)'></td>";
+                }
+                rowHTML += "<td class='res'>0%</td></tr>";
+                list.insertAdjacentHTML('beforeend', rowHTML);
+            }
+            calc();
+        }
+
+        function clearAll() {
+            if(confirm("Attention Muskan!\n\nKya aap sach mein data delete karna chahti hain?")) {
+                var m = document.getElementById("monthSelect").value;
+                var y = document.getElementById("yearSelect").value;
+                localStorage.removeItem("data_" + y + "_" + m);
+                loadData();
+            }
+        }
+    </script>
+</body>
+</html>
